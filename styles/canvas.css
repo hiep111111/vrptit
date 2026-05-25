@@ -1,0 +1,51 @@
+/* ============================
+   Canvas 2D
+   ============================ */
+#canvas-2d {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+/* Cursor states based on active tool */
+body[data-tool="select"]  #canvas-2d { cursor: default; }
+body[data-tool="delete"]  #canvas-2d { cursor: not-allowed; }
+body[data-tool="door"]    #canvas-2d { cursor: cell; }
+body[data-tool="window"]  #canvas-2d { cursor: cell; }
+body[data-tool="draw"]    #canvas-2d { cursor: crosshair; }
+
+/* Canvas drag-over highlight */
+#canvas-2d.drag-over {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: -2px;
+}
+
+/* ============================
+   3D Viewport canvas
+   ============================ */
+#viewport-3d canvas {
+  display: block;
+  cursor: grab;
+}
+
+#viewport-3d canvas:active {
+  cursor: grabbing;
+}
+
+/* ============================
+   Placed furniture items overlay
+   (rendered directly on canvas, no DOM overlay)
+   ============================ */
+
+/* ============================
+   Drag ghost (from sidebar)
+   ============================ */
+.drag-ghost {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.8;
+  transform: translate(-50%, -50%);
+  font-size: 32px;
+}

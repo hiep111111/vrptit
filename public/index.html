@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Virtual Furniture Showroom</title>
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/sidebar.css">
+  <link rel="stylesheet" href="styles/canvas.css">
+  <link rel="stylesheet" href="styles/auth.css">
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     AUTH MODAL
+════════════════════════════════════════════ -->
+<div id="auth-overlay" class="overlay" style="display:none">
+  <div class="modal" id="auth-modal">
+    <div class="modal-tabs">
+      <button class="modal-tab active" id="tab-login">Đăng nhập</button>
+      <button class="modal-tab" id="tab-register">Đăng ký</button>
+    </div>
+
+    <!-- Login Form -->
+    <form id="login-form" class="auth-form">
+      <h2>Chào mừng trở lại 🏠</h2>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="email@example.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label>Mật khẩu</label>
+        <input type="password" id="login-password" placeholder="••••••" autocomplete="current-password">
+      </div>
+      <div id="login-error" class="form-error"></div>
+      <button type="submit" class="btn-primary" id="btn-login-submit">Đăng nhập</button>
+      <p class="form-hint">Chưa có tài khoản? <a href="#" id="goto-register">Đăng ký ngay</a></p>
+    </form>
+
+    <!-- Register Form -->
+    <form id="register-form" class="auth-form" style="display:none">
+      <h2>Tạo tài khoản 🎨</h2>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="reg-username" placeholder="nguyenvan" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="email@example.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label>Mật khẩu</label>
+        <input type="password" id="reg-password" placeholder="ít nhất 6 ký tự" autocomplete="new-password">
+      </div>
+      <div id="register-error" class="form-error"></div>
+      <button type="submit" class="btn-primary" id="btn-register-submit">Đăng ký</button>
+      <p class="form-hint">Đã có tài khoản? <a href="#" id="goto-login">Đăng nhập</a></p>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SAVE MODAL
+════════════════════════════════════════════ -->
+<div id="save-overlay" class="overlay" style="display:none">
+  <div class="modal modal-sm">
+    <h3>💾 Lưu thiết kế</h3>
+    <div class="form-group" style="margin-top:16px">
+      <label>Tên thiết kế</label>
+      <input type="text" id="save-name" placeholder="VD: Phòng khách của tôi" maxlength="80">
+    </div>
+    <div id="save-error" class="form-error"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="btn-save-cancel">Hủy</button>
+      <button class="btn-primary" id="btn-save-confirm">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     LOAD MODAL
+════════════════════════════════════════════ -->
+<div id="load-overlay" class="overlay" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>📂 Thiết kế của tôi</h3>
+      <button class="modal-close" id="btn-load-close">✕</button>
+    </div>
+    <div id="rooms-list" class="rooms-list">
+      <div class="rooms-empty">Đang tải...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SIDEBAR
+════════════════════════════════════════════ -->
+<aside id="sidebar">
+  <div id="app-title">
+    <span class="title-icon">🏠</span>
+    <span>VR Showroom</span>
+  </div>
+
+  <!-- User bar -->
+  <div id="user-bar">
+    <div id="user-info" style="display:none">
+      <span id="user-name-display"></span>
+      <div class="user-actions">
+        <button class="icon-btn" id="btn-load-rooms" title="Tải thiết kế">📂</button>
+        <button class="icon-btn" id="btn-save-room" title="Lưu thiết kế">💾</button>
+        <button class="icon-btn danger-icon" id="btn-logout" title="Đăng xuất">⎋</button>
+      </div>
+    </div>
+    <div id="user-guest">
+      <span class="guest-label">Khách</span>
+      <button class="btn-login-sm" id="btn-open-auth">Đăng nhập</button>
+    </div>
+  </div>
+
+  <div id="room-tabs">
+    <button class="room-tab active" data-room="living">🛋️ Phòng khách</button>
+    <button class="room-tab" data-room="bedroom">🛏️ Phòng ngủ</button>
+    <button class="room-tab" data-room="kitchen">🍳 Nhà bếp</button>
+    <button class="room-tab" data-room="office">💼 Làm việc</button>
+  </div>
+
+  <div id="catalog-header">Nội thất</div>
+  <div id="furniture-catalog"></div>
+
+  <div id="sidebar-footer">
+    <div id="status-bar">
+      <span id="area-display">Diện tích: —</span>
+      <span id="wall-count-display"></span>
+    </div>
+    <div id="wall-height-control">
+      <label>Cao tường:
+        <input type="number" id="wall-height-input" value="2.7" min="2.0" max="5.0" step="0.1"> m
+      </label>
+    </div>
+  </div>
+</aside>
+
+<!-- ══════════════════════════════════════════
+     MAIN AREA
+════════════════════════════════════════════ -->
+<main id="main-area">
+  <div id="toolbar">
+    <div class="tool-group">
+      <button class="tool-btn active" id="tool-draw" data-tool="draw" title="Vẽ tường (W)">✏️ Vẽ tường</button>
+      <button class="tool-btn" id="tool-select" data-tool="select" title="Chọn (S)">🖱️ Chọn</button>
+      <button class="tool-btn" id="tool-delete" data-tool="delete" title="Xóa (D)">🗑️ Xóa</button>
+    </div>
+    <div class="tool-group">
+      <button class="tool-btn" id="tool-door" data-tool="door" title="Thêm cửa">🚪 Cửa</button>
+      <button class="tool-btn" id="tool-window" data-tool="window" title="Thêm cửa sổ">🪟 Cửa sổ</button>
+    </div>
+    <div class="tool-group">
+      <button class="action-btn" id="btn-clear-furniture">🧹 Xóa đồ</button>
+      <button class="action-btn danger" id="btn-clear-all">⚠️ Xóa tất cả</button>
+    </div>
+    <div class="tool-group toggle-group">
+      <button class="toggle-btn" id="btn-toggle-view">🎲 Tạo 3D</button>
+    </div>
+  </div>
+
+  <div id="canvas-container">
+    <div id="view-2d">
+      <canvas id="canvas-2d"></canvas>
+    </div>
+    <div id="view-3d" style="display:none;">
+      <div id="viewport-3d"></div>
+      <div id="hint-3d">🖱️ Kéo để xoay · Scroll để zoom</div>
+    </div>
+  </div>
+</main>
+
+<!-- Selected panel -->
+<div id="selected-panel" style="display:none;">
+  <span id="selected-label">Chưa chọn</span>
+  <button id="btn-rotate-selected" title="Xoay 90° (R)">↻ Xoay</button>
+  <button id="btn-delete-selected" class="danger-sm" title="Xóa (Del)">✕ Xóa</button>
+</div>
+
+<!-- Variant Picker Popup -->
+<div id="variant-picker">
+  <div id="variant-picker-title">Chọn mẫu</div>
+  <div id="variant-picker-tip">Kéo thả mẫu vào phòng →</div>
+  <div id="variant-list"></div>
+</div>
+
+<!-- Toast notification -->
+<div id="toast" class="toast"></div>
+
+<!-- Scripts (order matters) -->
+<script src="js/catalog.js"></script>
+<script src="js/main.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth-ui.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/room-draw.js"></script>
+<script src="js/furniture-2d.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/room-builder.js"></script>
+<script src="js/furniture-3d.js"></script>
+
+</body>
+</html>

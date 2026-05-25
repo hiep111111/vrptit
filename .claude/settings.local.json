@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cmd /c \"taskkill /PID 580 /F\")",
+      "Bash(powershell -Command \"Stop-Process -Id 580 -Force\")",
+      "Bash(npm --version)",
+      "Bash(npx --version)",
+      "Bash(npm create:*)",
+      "Bash(npm install:*)",
+      "Bash(npx tailwindcss@3 init -p)",
+      "Bash(npm run:*)"
+    ]
+  }
+}

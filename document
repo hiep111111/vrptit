@@ -1,0 +1,1375 @@
+# FURNITURE MARKETPLACE & VIRTUAL SHOWROOM
+### Software Requirements & Technical Design Document
+
+
+## Mục lục
+
+1. [Requirements & Specification](#1-requirements--specification)
+2. [Technical Design](#2-technical-design)
+3. [Feature Detail Design](#3-feature-detail-design)
+4. [REST API Endpoints](#4-rest-api-endpoints)
+5. [Database Schema](#5-database-schema)
+6. [Implementation Workflow](#6-implementation-workflow)
+7. [Lộ trình thực hiện](#7-lộ-trình-thực-hiện)
+8. [Appendix](#8-appendix)
+
+---
+
+## 1. Requirements & Specification
+
+### 1.1 Tổng quan dự án
+
+**Furniture Marketplace & Virtual Showroom** là nền tảng web thương mại điện tử bán đồ nội thất tích hợp công nghệ 3D. Người dùng có thể mua sắm từ nhiều gian hàng thương nhân, xem trước từng sản phẩm qua model 3D tương tác, và sắp xếp đồ vật trực tiếp trong môi trường phòng 3D trước khi quyết định mua.
+
+**Các trụ cột chính của hệ thống:**
+
+| Trụ cột | Mô tả |
+|---|---|
+| **E-Commerce** | Mua sắm, giỏ hàng, thanh toán, quản lý đơn hàng |
+| **Marketplace** | Nhiều gian hàng thương nhân, mỗi nhà bán có trang riêng |
+| **3D Visualization** | Model 3D cho từng sản phẩm, xem trước trực quan |
+| **Room Designer** | Sắp xếp đồ vật trong phòng 3D, lưu và chia sẻ thiết kế |
+| **Community** | Thư viện thiết kế cộng đồng, moodboard, chia sẻ |
+| **Virtual Showroom** | Khám phá phòng mẫu 3D theo góc nhìn FPS, click đồ vật để mua ngay |
+
+---
+
+### 1.2 Functional Requirements
+
+#### FR-01: Vẽ sơ đồ phòng 2D
+
+- Người dùng có thể vẽ tường bằng cách click-drag trên canvas
+- Hỗ trợ snap-to-grid để đảm bảo độ chính xác
+- Nhập kích thước thực tế (mét) cho mỗi tường / cạnh phòng
+- Hỗ trợ thêm cửa ra vào và cửa sổ vào tường
+- Xóa, chỉnh sửa tường đã vẽ
+- Hiển thị diện tích phòng theo thời gian thực
+
+#### FR-02: Sinh phòng 3D từ bản vẽ 2D
+
+- Khi người dùng nhấn "Tạo 3D", hệ thống tự động dựng tường, sàn, trần từ sơ đồ 2D
+- Độ cao tường mặc định 2.7m, có thể tuỳ chỉnh
+- Cửa và cửa sổ được render đúng vị trí trên tường 3D
+- Camera tự động định vị để nhìn toàn cảnh phòng khi chuyển sang 3D
+
+#### FR-03: Sắp xếp nội thất trong 3D
+
+- Kéo thả sản phẩm từ catalog vào môi trường phòng 3D trực tiếp
+- Di chuyển, xoay, điều chỉnh kích thước đồ vật trong không gian 3D
+- Đồng bộ trạng thái giữa chế độ 2D floor plan và 3D room view
+- Xóa từng món hoặc xóa toàn bộ
+- Tính tổng ngân sách realtime dựa trên đồ đã đặt vào phòng
+
+#### FR-04: Chuyển đổi 2D ↔ 3D
+
+- Nút chuyển đổi tức thời giữa chế độ 2D Floor Plan và 3D Room View
+- Trạng thái nội thất được đồng bộ giữa hai chế độ
+- Chế độ 3D hỗ trợ xoay camera bằng mouse drag, zoom bằng scroll
+
+#### FR-05: Lưu & Chia sẻ thiết kế phòng
+
+- Người dùng đăng nhập có thể lưu nhiều thiết kế phòng khác nhau
+- Tạo link chia sẻ công khai để người khác xem thiết kế (read-only)
+- Đặt tên, mô tả thiết kế; đánh dấu public/private
+
+#### FR-06: Catalog sản phẩm & Shop
+
+- Trang shop hiển thị toàn bộ sản phẩm với phân trang
+- Lọc theo: loại phòng, phong cách (Scandinavian, Industrial, Japandi...), giá, thương hiệu, kích thước
+- Tìm kiếm full-text theo tên sản phẩm
+- Sắp xếp theo: mới nhất, giá tăng/giảm, đánh giá cao nhất, bán chạy nhất
+- Bộ lọc giá (maxPrice) chỉ áp dụng khi người dùng thực sự chọn — mặc định không giới hạn giá trên để hiển thị đầy đủ sản phẩm mọi mức giá
+
+#### FR-07: Trang chi tiết sản phẩm
+
+- Thông số kỹ thuật: kích thước (D×R×C), chất liệu, màu sắc có sẵn, xuất xứ
+- Thư viện ảnh đa góc (carousel)
+- **Viewer 3D tương tác**: xoay 360°, zoom, xem từ mọi góc độ trực tiếp trên trang
+- Tùy chọn màu sắc / chất liệu: thay đổi material trực tiếp trên model 3D
+- Nút "Thêm vào phòng 3D" — mở room designer với sản phẩm được load sẵn
+- Đánh giá & nhận xét từ người mua
+- Gợi ý "Sản phẩm tương tự" và "Hoàn thiện không gian"
+
+#### FR-08: Giỏ hàng & Thanh toán
+
+- Thêm/xóa/cập nhật số lượng sản phẩm trong giỏ hàng
+- Áp dụng mã giảm giá (coupon)
+- Chọn địa chỉ giao hàng, phương thức vận chuyển
+- Tích hợp thanh toán: VNPay, MoMo, Chuyển khoản ngân hàng, COD
+- Xác nhận đơn hàng qua email
+
+#### FR-09: Quản lý đơn hàng & Vận chuyển
+
+- Người dùng xem lịch sử đơn hàng với trạng thái realtime
+- Trạng thái: Chờ xác nhận → Đang xử lý → Đang giao → Đã nhận
+- Theo dõi vận chuyển với mã tracking
+- Yêu cầu đổi/trả hàng trong vòng 7 ngày
+
+#### FR-10: Tài khoản người dùng
+
+- Đăng ký / Đăng nhập (email + password, Google OAuth)
+- Hồ sơ cá nhân: avatar, địa chỉ mặc định, thông tin liên hệ
+- Wishlist — lưu sản phẩm yêu thích
+- Lịch sử mua hàng và lịch sử thiết kế phòng
+
+#### FR-11: Gian hàng thương nhân (Marketplace)
+
+- Thương nhân đăng ký mở gian hàng với thông tin doanh nghiệp
+- Trang gian hàng riêng: logo, banner, mô tả, danh sách sản phẩm
+- Upload sản phẩm kèm ảnh và file model 3D (GLTF/GLB format)
+- Dashboard thương nhân: quản lý sản phẩm, đơn hàng, doanh thu, tồn kho
+- Đánh giá uy tín gian hàng từ người mua
+
+#### FR-12: Admin Dashboard
+
+- **Tổng quan**: thống kê tổng user, gian hàng (active / pending), sản phẩm, doanh thu
+- **Gian hàng**: xem danh sách toàn bộ, duyệt / từ chối / tạm khóa, lọc theo trạng thái (pending / active / suspended)
+- **Sản phẩm**: xem toàn hệ thống, toggle ẩn/hiện, chỉnh sửa tên/giá/giá KM/mô tả, **thêm sản phẩm mới** (chọn gian hàng + danh mục, đặt trạng thái active/nháp ngay khi tạo)
+- **Ảnh sản phẩm**: upload nhiều ảnh từ máy tính, đặt ảnh chính (⭐), xóa ảnh — hỗ trợ tối đa 8 MB/ảnh
+- **Mã giảm giá**: tạo coupon (phần trăm hoặc số tiền cố định), giới hạn lượt dùng, ngày hết hạn, bật/tắt từng coupon
+- Upload ảnh qua `POST /api/v1/upload/image` (Multer), lưu tại `client/public/uploads/`, phục vụ qua `/uploads/` static
+
+#### FR-13: Đánh giá & Review
+
+- Chỉ người đã mua hàng mới được đánh giá sản phẩm (verified purchase)
+- Rating 1–5 sao kèm nhận xét văn bản và ảnh thực tế
+- Like/helpful trên từng review
+- Thương nhân có thể phản hồi review
+
+#### FR-14: Gợi ý thông minh
+
+- **"Hoàn thiện không gian"**: đã chọn sofa → gợi ý bàn coffee, thảm, đèn phù hợp phong cách
+- **Gợi ý theo phong cách**: người dùng chọn phong cách yêu thích → lọc sản phẩm phù hợp
+- **"Thường mua cùng"**: bundle sản phẩm hay mua kèm
+- **Bộ lọc kích thước thông minh**: nhập kích thước phòng → lọc đồ vừa vặn
+
+#### FR-15: Cộng đồng & Moodboard
+
+- **Thư viện cộng đồng**: xem thiết kế phòng công khai của người dùng khác
+- Like, lưu thiết kế yêu thích của cộng đồng
+- **Moodboard**: tạo bảng tổng hợp sản phẩm yêu thích theo chủ đề
+- Chia sẻ moodboard lên mạng xã hội
+
+#### FR-17: Virtual Showroom 3D
+
+- Gallery phòng mẫu với bộ lọc theo loại phòng (living, bedroom, kitchen, bathroom, office, villa) và phong cách (Modern, Scandinavian, Minimalist, Industrial, Classic, Japandi)
+- Phòng "Sắp ra mắt" hiển thị grayscale + overlay khóa, không thể click
+- Vào phòng bằng click → chế độ FPS (Pointer Lock API): WASD di chuyển, chuột xoay camera
+- Camera bị giới hạn trong `roomSize` — không đi xuyên tường (wall margin 0.4m)
+- Click trực tiếp lên đồ vật trong GLB → popup hiển thị tên, giá, ảnh sản phẩm
+- Nút "Thêm vào giỏ hàng" trong popup — tự đóng sau 1.5 giây
+- Nút "Xem chi tiết" → chuyển sang `/product/:slug`
+- Per-room `cameraHeight` và `cameraStart` để tinh chỉnh góc nhìn mỗi phòng
+
+#### FR-16: Công cụ so sánh sản phẩm *(Backlog — Phase 2)*
+
+> **Không implement trong MVP.** Lý do: render đồng thời nhiều scene Three.js cần quản lý bộ nhớ GPU riêng, phức tạp và ít tác động đến core e-commerce flow.
+
+- Chọn tối đa 3 sản phẩm để so sánh cạnh nhau
+- So sánh: kích thước, giá, chất liệu, đánh giá, gian hàng
+- Xem cả hai model 3D cùng lúc để so sánh trực quan
+
+---
+
+### 1.3 Non-Functional Requirements
+
+| Tiêu chí | Yêu cầu | Ghi chú |
+|---|---|---|
+| Performance — 3D | Render 3D < 2 giây | Trên máy tính phổ thông, GLB model < 5MB |
+| Performance — API | Response API < 300ms | p95, không tính thanh toán |
+| Compatibility | Chrome, Firefox, Edge (latest) | Không cần plugin |
+| Responsiveness | Desktop-first, responsive từ 768px | Mobile hỗ trợ shop, không hỗ trợ room designer |
+| Accessibility | Contrast ratio >= 4.5:1 | WCAG AA |
+| Load time | < 3 giây lần đầu | Bao gồm lazy load 3D assets |
+| Security | HTTPS, JWT access token expire 15 phút + Refresh token expire 7 ngày (rotation: mỗi lần dùng refresh token, cấp token mới và vô hiệu hoá token cũ), OWASP Top 10 | Refresh token lưu trong HttpOnly cookie, không accessible bằng JS |
+| Scalability | Stateless backend | Horizontal scaling khi cần |
+
+---
+
+### 1.4 User Stories
+
+| ID | Vai trò | Tôi muốn... | Để... |
+|---|---|---|---|
+| US-01 | Khách hàng | Tìm kiếm và lọc sản phẩm | Nhanh chóng tìm đồ phù hợp phòng và ngân sách |
+| US-02 | Khách hàng | Xem model 3D sản phẩm, xoay 360° | Hiểu rõ hình dạng thực trước khi mua |
+| US-03 | Khách hàng | Đổi màu sắc/chất liệu trên model 3D | Chọn phiên bản phù hợp với nội thất hiện có |
+| US-04 | Khách hàng | Đặt đồ vào phòng 3D của mình | Xem thử đồ có vừa và đẹp trong không gian thật |
+| US-05 | Khách hàng | Lưu và chia sẻ thiết kế phòng | Xin ý kiến gia đình trước khi quyết định mua |
+| US-06 | Khách hàng | Thanh toán online qua MoMo/VNPay | Mua hàng tiện lợi không cần tiền mặt |
+| US-07 | Khách hàng | Xem thiết kế phòng của cộng đồng | Lấy cảm hứng trang trí cho nhà mình |
+| US-08 | Thương nhân | Mở gian hàng và upload sản phẩm kèm file 3D | Bán hàng online với trải nghiệm trực quan |
+| US-09 | Thương nhân | Xem dashboard doanh thu và đơn hàng | Quản lý kinh doanh hiệu quả |
+| US-10 | Admin | Duyệt gian hàng và sản phẩm mới | Đảm bảo chất lượng nền tảng |
+
+---
+
+## 2. Technical Design
+
+### 2.1 Technology Stack
+
+| Layer | Công nghệ | Lý do chọn |
+|---|---|---|
+| **Frontend** | React 19 + TypeScript 5.9 | Component-based, type safety, hệ sinh thái phong phú |
+| **Build Tool** | Vite 8 | Dev server nhanh, HMR tức thì, bundle tối ưu cho production |
+| **Routing** | React Router DOM v7 | SPA routing chuẩn cho React |
+| **State Management** | Zustand 5 | Nhẹ hơn Redux, phù hợp cart/auth/design state |
+| **Styling** | Tailwind CSS 3 | Utility-first, nhanh và nhất quán |
+| **Icons** | Lucide React | Bộ icon SVG nhất quán, tree-shakeable |
+| **3D Rendering** | Three.js 0.183 + React Three Fiber 9 + Drei 10 | Three.js qua React component pattern; Drei cung cấp helpers sẵn có |
+| **3D CSG** | three-bvh-csg 0.0.18 | Cắt lỗ cửa/cửa sổ trên geometry tường 3D |
+| **2D Canvas** | HTML5 Canvas API (tự triển khai) | Vẽ floor plan 2D tương tác — không dùng Konva.js |
+| **HTTP Client** | Axios 1 | Request API với interceptors tự động refresh token |
+| **Backend** | Node.js + Express + TypeScript | REST API, middleware, auth — nhẹ hơn NestJS, ít boilerplate, phù hợp team nhỏ |
+| **Database** | SQLite | File-based, không cần server riêng — phù hợp development nhanh; dễ migrate sang PostgreSQL khi production |
+| **ORM** | Prisma 6 | Type-safe database queries |
+| **Auth** | JWT + bcrypt + Google OAuth | Xác thực người dùng |
+| **File Storage** | AWS S3 | Lưu ảnh sản phẩm và model 3D (GLB/GLTF) — hỗ trợ presigned PUT URL, phù hợp flow upload đã thiết kế |
+| **Thanh toán** | VNPay SDK, MoMo API | Cổng thanh toán Việt Nam |
+| **Deployment** | Frontend: Vercel / Netlify; Backend: Railway / Render | Free/low-cost hosting |
+| **Real-time** | Socket.io 4 | Order status tracking realtime, push notification trạng thái đơn hàng đến client |
+| **Search** | SQLite FTS5 | Tìm kiếm sản phẩm — dùng FTS5 virtual table (`CREATE VIRTUAL TABLE products_fts USING fts5(...)`), không cần service ngoài |
+
+---
+
+### 2.2 System Architecture
+
+Kiến trúc **Client–Server** với frontend React SPA giao tiếp với backend REST API.
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│                         CLIENT (Browser)                          │
+│                                                                  │
+│  ┌─────────────┐  ┌──────────────┐  ┌───────────────────────┐   │
+│  │  Shop Pages │  │ Room Designer│  │  3D Product Viewer    │   │
+│  │  Cart/Order │  │ 2D Canvas    │  │  React Three Fiber    │   │
+│  │  Auth Pages │  │ 3D Scene     │  │  GLTF Model Loader    │   │
+│  └──────┬──────┘  └──────┬───────┘  └───────────┬───────────┘   │
+│         │                │                       │               │
+│         └────────────────▼───────────────────────┘               │
+│                    ┌─────────────┐                               │
+│                    │  Zustand    │                               │
+│                    │  Store      │                               │
+│                    │  cart/auth  │                               │
+│                    │  room/ui    │                               │
+│                    └──────┬──────┘                               │
+└───────────────────────────┼──────────────────────────────────────┘
+                            │ HTTP / REST API  +  WebSocket (Socket.io)
+                            ▼
+┌──────────────────────────────────────────────────────────────────┐
+│                        SERVER (Node.js)                           │
+│                                                                  │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌─────────────────┐  │
+│  │ Auth API │  │ Product  │  │ Order    │  │  Room Design    │  │
+│  │ /users   │  │ API      │  │ API      │  │  API            │  │
+│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────────┬────────┘  │
+│       └─────────────┴─────────────┴─────────────────┘           │
+│                             │                                    │
+│                    ┌────────▼────────┐                           │
+│                    │  Socket.io      │                           │
+│                    │  order:update   │ ← emit khi order thay     │
+│                    │  room           │   trạng thái              │
+│                    └─────────────────┘                           │
+│                             │                                    │
+│                      ┌──────▼──────┐   ┌─────────────────┐      │
+│                      │  Prisma ORM │   │  File Storage   │      │
+│                      └──────┬──────┘   │  AWS S3 (3D/img)│      │
+│                             │          └─────────────────┘      │
+└─────────────────────────────┼────────────────────────────────────┘
+                              │
+                    ┌─────────▼─────────┐
+                    │  SQLite Database   │
+                    │  (file: dev.db)    │
+                    └───────────────────┘
+```
+
+---
+
+### 2.3 Module Structure
+
+**Frontend (`/client/src/`):**
+
+| Module | Thư mục / File | Trách nhiệm |
+|---|---|---|
+| Pages | `pages/` | HomePage, ShopPage, ProductDetailPage, CartPage, CheckoutPage, OrdersPage, RoomDesignerPage, SharedDesignPage, LoginPage, RegisterPage, SellerDashboardPage, SellerStorePage, AdminDashboard, PaymentReturnPage, ShowroomPage, ShowroomViewPage |
+| 3D Core | `components/3d/` | ProductViewer3D.tsx — viewer 3D tương tác trên trang sản phẩm |
+| Room Components | `components/room/` | FloorPlanCanvas.tsx (vẽ 2D), RoomScene3D.tsx (phòng 3D đầy đủ), FurnitureCatalogPanel.tsx, ShowroomScene.tsx (canvas FPS + GLB loader), FPSController.tsx (WASD + PointerLock + collision) |
+| Layout | `components/layout/` | Navbar.tsx — thanh điều hướng toàn app |
+| Common | `components/common/` | ProtectedRoute.tsx — bảo vệ route cần đăng nhập |
+| UI | `components/ui/` | ProductCard.tsx — card hiển thị sản phẩm |
+| Store | `store/` | cartStore.ts, authStore.ts, roomStore.ts (Zustand) |
+| API Client | `api/` | client.ts, auth.ts, products.ts, orders.ts, rooms.ts, sellers.ts, users.ts, admin.ts, coupons.ts |
+| Types | `types/` | index.ts — tất cả TypeScript interfaces (Product, Order, Room, User...) |
+| Utils | `utils/` | format.ts — hàm tiện ích định dạng |
+| Data | `data/` | mockProducts.ts — dữ liệu mẫu sản phẩm, showrooms.ts — danh sách 14 phòng mẫu tĩnh |
+
+**Backend (`/server/src/`):**
+
+| Module | Thư mục | Trách nhiệm |
+|---|---|---|
+| Auth | `auth/` | JWT, Google OAuth, password hashing (router + service) |
+| Products | `products/` | CRUD sản phẩm, upload 3D model, catalog (router + service) |
+| Orders | `orders/` | Tạo đơn, xử lý trạng thái, tích hợp thanh toán (router + service) |
+| Room Designs | `rooms/` | Lưu/tải thiết kế phòng, chia sẻ (router) |
+| Sellers | `sellers/` | Gian hàng thương nhân, dashboard (router + service) |
+| Users | `users/` | Profile, wishlist, đánh giá (router) |
+| Admin | `admin/` | Quản trị toàn hệ thống (router + service) |
+| Coupons | `coupons/` | Quản lý mã giảm giá, validate (router) |
+| Middleware | `middleware/` | jwt.middleware.ts — xác thực JWT cho protected routes |
+| Lib | `lib/` | prisma.ts — Prisma client singleton |
+| Types | `types/` | index.ts — shared TypeScript interfaces |
+
+---
+
+### 2.4 Data Models
+
+#### Wall Object (2D)
+
+```javascript
+{
+  id: string,
+  x1: number, y1: number,   // điểm đầu (px trên canvas)
+  x2: number, y2: number,   // điểm cuối (px trên canvas)
+  realLength: number,        // chiều dài thực tế (mét)
+  doors: Door[],
+  windows: Window[]
+}
+```
+
+#### Room State
+
+```javascript
+{
+  walls: Wall[],
+  furniture: FurnitureItem[],
+  roomType: 'living' | 'bedroom' | 'kitchen' | 'office',
+  dimensions: {
+    width: number,   // mét
+    height: number   // mét
+  }
+}
+```
+
+#### FurnitureItem
+
+```javascript
+{
+  uid: string,
+  catalogId: string,
+  icon: string,
+  label: string,
+  x: number, y: number,         // vị trí trên canvas 2D (px)
+  w: number, h: number,         // kích thước hiển thị (px)
+  rotation: number,             // độ, 0–360
+  realW: number,                // chiều rộng thực tế (mét)
+  realH: number,                // chiều sâu thực tế (mét)
+  realH3D: number               // chiều cao 3D (mét)
+}
+```
+
+#### Door / Window
+
+```javascript
+{
+  id: string,
+  wallId: string,
+  offset: number,    // vị trí trên tường (0.0–1.0)
+  width: number,     // mét
+  height: number,    // mét — cửa ra vào: 2.1, cửa sổ: 1.2 (mặc định)
+  type: 'door' | 'window'
+}
+```
+
+#### ShowroomRoom
+
+```typescript
+export interface ShowroomFurniturePlacement {
+  productSlug: string;   // khớp slug sản phẩm trong catalog
+  meshNames: string[];   // tên object/mesh trong GLB để detect click trực tiếp
+}
+
+export interface ShowroomRoom {
+  id: string;
+  name: string;
+  style: FurnitureStyle;
+  roomType: Exclude<RoomType, 'all'>;
+  description: string;
+  previewImage: string;
+  roomSize: { width: number; depth: number; height: number }; // dùng cho FPS collision boundary
+  sceneUrl: string;           // /rooms/xxx.glb — file phòng đầy đủ với PBR materials baked
+  sceneScale?: number;        // điều chỉnh tỉ lệ GLB nếu export sai scale (mặc định 1)
+  environmentPreset: string;  // HDR preset từ @react-three/drei (apartment | city | dawn | ...)
+  furniture: ShowroomFurniturePlacement[];
+  cameraHeight?: number;      // chiều cao mắt camera (mặc định 1.6m)
+  cameraStart?: { x?: number; z?: number }; // vị trí ban đầu camera trong phòng
+  comingSoon?: boolean;       // true → hiển thị card khóa grayscale, không thể vào
+}
+```
+
+---
+
+## 3. Feature Detail Design
+
+### 3.1 Tính năng vẽ phòng 2D
+
+#### Cơ chế hoạt động
+
+Người dùng vẽ phòng bằng cách click xác định điểm góc tường. Hệ thống nối các điểm thành đường tường và tính toán diện tích tự động.
+
+**Các bước:**
+
+1. Người dùng click điểm đầu tiên trên canvas — bắt đầu vẽ tường
+2. Kéo chuột — preview tường tạm thời hiển thị với chiều dài theo tỉ lệ
+3. Click điểm tiếp theo — tường được lưu vào `walls[]`
+4. Tiếp tục vẽ hoặc double-click để đóng phòng
+5. Hệ thống tính diện tích và hiển thị kích thước từng tường
+6. Người dùng nhấn **"Tạo 3D"** để chuyển sang chế độ 3D
+
+#### Snap-to-Grid
+
+- Grid size: 10px = 0.1m theo tỉ lệ mặc định 1:30
+- Snap tự động khi chuột trong vòng 8px từ grid point
+- Snap-to-endpoint: tự động khép phòng khi gần điểm đầu tiên
+
+```javascript
+function snapToGrid(px, gridSize = 10) {
+  return Math.round(px / gridSize) * gridSize;
+}
+
+function snapToEndpoint(point, endpoints, threshold = 8) {
+  for (const ep of endpoints) {
+    const dist = Math.hypot(point.x - ep.x, point.y - ep.y);
+    if (dist < threshold) return ep;
+  }
+  return point;
+}
+```
+
+---
+
+### 3.2 Tính năng sinh 3D từ 2D
+
+#### Thuật toán chuyển đổi (room-builder.js)
+
+Module nhận `walls[]` từ 2D state và tạo Three.js geometry tương ứng qua 3 bước:
+
+**Bước 1 — Chuẩn hóa tọa độ:**
+
+```javascript
+// Chuyển tọa độ pixel canvas → tọa độ thực 3D (mét)
+const scaleFactor = roomRealWidth / canvasWidth;
+const x3D = (px - canvasCenterX) * scaleFactor;
+const z3D = (py - canvasCenterY) * scaleFactor;
+```
+
+**Bước 2 — Tạo geometry:**
+
+- **Floor:** `PlaneGeometry` từ bounding box của tất cả walls
+- **Walls:** `BoxGeometry` cho mỗi đoạn tường, rotate và position theo tọa độ đầu/cuối
+- **Ceiling:** `PlaneGeometry` tương tự floor, offset theo chiều cao tường
+
+```javascript
+function buildWall(wall, wallHeight = 2.7) {
+  const length = wall.realLength;
+  const geo = new THREE.BoxGeometry(length, wallHeight, 0.15);
+  const mesh = new THREE.Mesh(geo, wallMaterial);
+
+  const cx = (wall.x1 + wall.x2) / 2 * scaleFactor;
+  const cz = (wall.y1 + wall.y2) / 2 * scaleFactor;
+  const angle = Math.atan2(wall.y2 - wall.y1, wall.x2 - wall.x1);
+
+  mesh.position.set(cx, wallHeight / 2, cz);
+  mesh.rotation.y = -angle;
+  return mesh;
+}
+```
+
+**Bước 3 — Xử lý cửa / cửa sổ:**
+
+Three.js không hỗ trợ CSG native — cần dùng thư viện [`three-bvh-csg`](https://github.com/gkjohnson/three-bvh-csg):
+
+```javascript
+import { Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg';
+
+function buildWallWithOpening(wall, opening) {
+  const wallBrush = new Brush(new THREE.BoxGeometry(wall.length, 2.7, 0.15));
+  const openingBrush = new Brush(
+    new THREE.BoxGeometry(opening.width, opening.height, 0.2)
+  );
+  // Định vị opening theo offset trên tường
+  openingBrush.position.set(
+    wall.length * opening.offset - wall.length / 2,
+    opening.type === 'door' ? 0 : 0.8,
+    0
+  );
+  openingBrush.updateMatrixWorld();
+
+  const evaluator = new Evaluator();
+  return evaluator.evaluate(wallBrush, openingBrush, SUBTRACTION);
+}
+```
+
+- **Fallback**: nếu `three-bvh-csg` chưa load hoặc môi trường không hỗ trợ, render tường đặc và vẽ viền cửa bằng `EdgesGeometry` để biểu thị vị trí mà không cắt geometry
+
+---
+
+### 3.3 Hệ thống nội thất
+
+| Phòng | Số món | Danh sách tiêu biểu |
+|---|---|---|
+| Phòng khách | 8 | Sofa, Tivi, Bàn coffee, Cây cảnh, Đèn sàn, Thảm, Kệ sách, Rèm cửa |
+| Phòng ngủ | 7 | Giường, Tủ quần áo, Tủ đầu giường, Tủ gương, Bàn làm việc, Đèn ngủ |
+| Nhà bếp | 7 | Bếp nấu, Tủ lạnh, Bồn rửa, Bếp đảo, Ghế bar, Tủ bếp, Lò vi sóng |
+| Phòng làm việc | 7 | Bàn làm việc, Ghế công thái học, Kệ sách, Máy in, Bảng trắng, Tủ hồ sơ |
+
+---
+
+### 3.4 Thuật toán Gợi ý Thông minh (FR-14)
+
+Dùng **rule-based approach** — không cần ML, logic rõ ràng, dễ maintain.
+
+#### 3.4.1 "Hoàn thiện không gian" (Complete the Look)
+
+Gợi ý dựa trên **style** và **room_type** của sản phẩm hiện tại:
+
+```javascript
+// Mapping quy tắc: loại sản phẩm → các loại bổ sung
+const COMPLEMENT_RULES = {
+  sofa:        ['coffee_table', 'rug', 'floor_lamp', 'curtain'],
+  bed:         ['nightstand', 'wardrobe', 'desk_lamp'],
+  dining_table:['dining_chair', 'pendant_light', 'sideboard'],
+  desk:        ['office_chair', 'bookshelf', 'desk_lamp'],
+};
+
+// Query: sản phẩm cùng style, thuộc category bổ sung, còn hàng
+SELECT p.*
+FROM products p
+JOIN categories c ON p.category_id = c.id
+WHERE p.style = $currentStyle
+  AND c.slug = ANY($complementCategories)
+  AND p.status = 'active'
+  AND p.stock > 0
+ORDER BY p.rating_avg DESC, p.sold_count DESC
+LIMIT 6;
+```
+
+#### 3.4.2 "Thường mua cùng" (Frequently Bought Together)
+
+Dựa trên lịch sử đơn hàng — tìm sản phẩm hay xuất hiện cùng trong `order_items`:
+
+```sql
+SELECT oi2.product_id, COUNT(*) as co_purchase_count
+FROM order_items oi1
+JOIN order_items oi2
+  ON oi1.order_id = oi2.order_id
+  AND oi2.product_id != oi1.product_id
+WHERE oi1.product_id = $targetProductId
+GROUP BY oi2.product_id
+ORDER BY co_purchase_count DESC
+LIMIT 4;
+```
+
+#### 3.4.3 Bộ lọc kích thước thông minh
+
+Lọc sản phẩm vừa với kích thước phòng (từ `room_designs.walls_json`):
+
+```javascript
+// Tính bounding box của phòng từ walls
+const roomWidth = maxX - minX;   // mét
+const roomDepth = maxY - minY;   // mét
+
+// Chỉ lấy sản phẩm nhỏ hơn 60% chiều rộng phòng
+WHERE width_cm <= $roomWidth * 100 * 0.6
+  AND depth_cm <= $roomDepth * 100 * 0.6
+```
+
+### 3.5 Virtual Showroom
+
+#### Kiến trúc tổng quan
+
+Toàn bộ phòng là 1 file GLB duy nhất (PBR materials baked, không dựng procedural). Canvas React Three Fiber chiếm toàn màn hình. Popup sản phẩm là HTML overlay đè lên Canvas.
+
+```
+ShowroomViewPage (HTML)
+├── ShowroomScene (R3F Canvas — fullscreen)
+│   ├── RendererSetup (ACES tonemapping, SRGBColorSpace)
+│   ├── Environment preset (HDR từ Drei CDN)
+│   ├── ambientLight
+│   ├── GLBRoomScene
+│   │   └── <primitive object={clonedGLB}> (onClick / onPointerOver / onPointerOut)
+│   └── FPSController (PointerLockControls + WASD)
+└── ProductPopup (HTML overlay — hiện khi selectedProduct != null)
+```
+
+#### FPS Controller (`FPSController.tsx`)
+
+- `PointerLockControls` từ Drei — khóa chuột khi click vào Canvas
+- `useRef<Set<string>>` track phím đang giữ — **không dùng state** để tránh re-render
+- `useFrame`: nếu controls chưa lock thì return sớm; tính vector forward/right từ `camera.rotation`; clamp vào boundary
+
+```
+WALL_MARGIN = 0.4m
+halfW = roomSize.width / 2 - WALL_MARGIN
+halfD = roomSize.depth / 2 - WALL_MARGIN
+camera.x = clamp(camera.x + dx, -halfW, halfW)
+camera.z = clamp(camera.z + dz, -halfD, halfD)
+camera.y = eyeHeight ?? 1.6   // fix mỗi frame — không thể bay lên/xuống
+```
+
+- Khi `isPopupOpen === true`: tự động `controls.unlock()` để trả lại con trỏ chuột
+
+#### Mesh Click Detection (`ShowroomScene.tsx`)
+
+1. Load GLB qua `useGLTF(room.sceneUrl)`, clone scene (`scene.clone(true)`), bật `castShadow / receiveShadow`
+2. DEV mode: log tất cả object names để developer điền `meshNames`
+
+```typescript
+if (import.meta.env.DEV) {
+  const names: string[] = [];
+  c.traverse(obj => { if (obj.name) names.push(obj.name); });
+  console.log(`[Showroom] "${room.name}" object names:`, names.sort());
+}
+```
+
+3. `onClick` trên `<primitive>`: duyệt `e.object` lên hierarchy qua `.parent` — tìm `ShowroomFurniturePlacement` có `meshNames` khớp
+4. **Guard quan trọng**: chỉ xử lý click khi `isLocked === true` — tránh trigger popup ngay lần click đầu tiên để vào FPS mode
+5. `onPointerOver`: đổi cursor → `pointer` nếu là furniture mesh, `crosshair` nếu không
+
+#### Product Data Fetching (`ShowroomViewPage.tsx`)
+
+Khi click mesh khớp `meshNames`, `ShowroomScene` gọi `onFurnitureClick(productSlug)` lên `ShowroomViewPage`. Trang này fetch dữ liệu thực từ database — **không dùng mock data**:
+
+```typescript
+const fetchingRef = useRef(false);  // guard chống double-click race condition
+
+const handleFurnitureClick = useCallback(async (productSlug: string) => {
+  if (fetchingRef.current) return;           // chặn re-entry đồng bộ
+  fetchingRef.current = true;
+  setLoadingProduct(true);
+  setSelectedProduct(null);
+  setAddedToCart(false);
+  try {
+    const result = await getProduct(productSlug); // GET /products/:slug
+    setSelectedProduct(result.product);
+  } catch {
+    // slug không khớp sản phẩm nào → popup không hiện
+  } finally {
+    setLoadingProduct(false);
+    fetchingRef.current = false;
+  }
+}, []);
+```
+
+**Tại sao dùng `useRef` thay `useState` để guard?** Khi pointer lock được release, browser bắn thêm 1 sự kiện click vào R3F canvas. Tại thời điểm đó `isLocked` React state chưa update (async), nên handler có thể fire 2 lần liên tiếp — lần 2 sẽ gọi `setSelectedProduct(null)` và đóng popup vừa mở. `fetchingRef.current` là synchronous — block ngay lần gọi thứ 2 trước khi bất kỳ async operation nào bắt đầu.
+
+**Loading state**: `isPopupOpen = selectedProduct !== null || loadingProduct`. Khi đang fetch, overlay hiện spinner thay vì card sản phẩm.
+
+#### Workflow thêm sản phẩm clickable
+
+1. Mở DevTools → vào phòng → tìm log `[Showroom] "Tên phòng" object names: [...]`
+2. Xác định tên mesh của đồ vật cần click
+3. Điền vào `meshNames[]` trong `showrooms.ts`:
+   ```typescript
+   { productSlug: 'sofa-nordic-3-cho', meshNames: ['Sofa_Group', 'Cushion'] }
+   ```
+4. Reload — click đồ vật → popup hiện đúng sản phẩm
+
+#### Assets
+
+| Asset | Vị trí | Ghi chú |
+|---|---|---|
+| GLB phòng | `/client/public/rooms/*.glb` | File phòng đầy đủ với PBR materials baked |
+| Preview ảnh | `/client/public/image/*.png` | Ảnh tĩnh cho card gallery |
+| HDR environment | CDN (qua Drei `<Environment preset>`) | Không cần file local |
+
+---
+
+## 4. REST API Endpoints
+
+Base URL: `/api/v1`
+
+### 4.1 Auth API
+
+| Method | Endpoint | Mô tả | Auth |
+|---|---|---|---|
+| `POST` | `/auth/register` | Đăng ký tài khoản mới | — |
+| `POST` | `/auth/login` | Đăng nhập | — |
+| `POST` | `/auth/google` | Đăng nhập Google OAuth | — |
+| `POST` | `/auth/refresh` | Làm mới access token | — |
+| `POST` | `/auth/logout` | Đăng xuất | Required |
+
+### 4.2 Products API
+
+| Method | Endpoint | Mô tả | Auth |
+|---|---|---|---|
+| `GET` | `/products` | Lấy danh sách sản phẩm (filter, sort, paginate) | — |
+| `GET` | `/products/:id` | Lấy chi tiết sản phẩm + variants + images | — |
+| `GET` | `/products/:id/reviews` | Lấy đánh giá sản phẩm | — |
+| `POST` | `/products/:id/reviews` | Gửi đánh giá (chỉ verified buyer) | Required |
+| `GET` | `/products/search?q=` | Tìm kiếm full-text | — |
+| `GET` | `/products/recommendations?productId=` | Gợi ý sản phẩm liên quan | — |
+
+**Query params cho `GET /products`:**
+```
+?category=sofa&style=scandinavian&minPrice=500000&maxPrice=5000000
+&maxWidth=150&roomType=living&sortBy=price_asc&page=1&limit=20
+```
+
+### 4.3 Sellers API
+
+| Method | Endpoint | Mô tả | Auth |
+|---|---|---|---|
+| `GET` | `/sellers/:slug` | Trang gian hàng public | — |
+| `GET` | `/sellers/:slug/products` | Danh sách sản phẩm gian hàng | — |
+| `POST` | `/sellers` | Đăng ký mở gian hàng | Required |
+| `PUT` | `/sellers/me` | Cập nhật thông tin gian hàng | Seller |
+| `POST` | `/sellers/me/products` | Thêm sản phẩm mới | Seller |
+| `PUT` | `/sellers/me/products/:id` | Cập nhật sản phẩm | Seller |
+| `DELETE` | `/sellers/me/products/:id` | Xóa sản phẩm | Seller |
+| `GET` | `/sellers/me/orders` | Xem đơn hàng thuộc gian hàng | Seller |
+| `GET` | `/sellers/me/stats` | Doanh thu, số đơn, tồn kho | Seller |
+
+### 4.4 Orders API
+
+| Method | Endpoint | Mô tả | Auth |
+|---|---|---|---|
+| `POST` | `/orders` | Tạo đơn hàng mới | Required |
+| `GET` | `/orders` | Danh sách đơn hàng của user | Required |
+| `GET` | `/orders/:id` | Chi tiết đơn hàng | Required |
+| `POST` | `/orders/:id/cancel` | Huỷ đơn hàng | Required |
+| `POST` | `/orders/:id/payment` | Khởi tạo link thanh toán | Required |
+| `POST` | `/orders/payment/callback` | Webhook từ VNPay/MoMo — **Bắt buộc xác thực chữ ký HMAC-SHA512 (VNPay) / HMAC-SHA256 (MoMo) trước khi xử lý** | — |
+
+**Lưu ý bảo mật webhook thanh toán:**
+
+```javascript
+// Xác thực VNPay callback
+function verifyVNPaySignature(params, secretKey) {
+  const sortedParams = Object.keys(params)
+    .filter(k => k !== 'vnp_SecureHash')
+    .sort()
+    .map(k => `${k}=${params[k]}`)
+    .join('&');
+  const hmac = crypto.createHmac('sha512', secretKey)
+    .update(sortedParams).digest('hex');
+  return hmac === params.vnp_SecureHash;
+}
+// Xác thực MoMo callback tương tự dùng HMAC-SHA256
+```
+
+### 4.5 Room Designs API
+
+| Method | Endpoint | Mô tả | Auth |
+|---|---|---|---|
+| `GET` | `/rooms` | Danh sách thiết kế của user | Required |
+| `POST` | `/rooms` | Tạo thiết kế mới | Required |
+| `GET` | `/rooms/:id` | Chi tiết thiết kế | Optional |
+| `PUT` | `/rooms/:id` | Cập nhật thiết kế | Required |
+| `DELETE` | `/rooms/:id` | Xoá thiết kế | Required |
+| `GET` | `/rooms/share/:token` | Xem thiết kế qua link chia sẻ | — |
+| `GET` | `/rooms/community` | Thiết kế public của cộng đồng | — |
+| `POST` | `/rooms/:id/like` | Like thiết kế | Required |
+
+### 4.6 User API
+
+| Method | Endpoint | Mô tả | Auth |
+|---|---|---|---|
+| `GET` | `/users/me` | Thông tin profile | Required |
+| `PUT` | `/users/me` | Cập nhật profile | Required |
+| `GET` | `/users/me/wishlist` | Danh sách yêu thích | Required |
+| `POST` | `/users/me/wishlist/:productId` | Thêm vào wishlist | Required |
+| `DELETE` | `/users/me/wishlist/:productId` | Xoá khỏi wishlist | Required |
+| `GET` | `/users/me/addresses` | Danh sách địa chỉ giao hàng | Required |
+| `POST` | `/users/me/addresses` | Thêm địa chỉ mới | Required |
+| `PUT` | `/users/me/addresses/:id` | Cập nhật địa chỉ | Required |
+| `DELETE` | `/users/me/addresses/:id` | Xóa địa chỉ | Required |
+| `PUT` | `/users/me/addresses/:id/default` | Đặt làm địa chỉ mặc định | Required |
+| `GET` | `/users/me/moodboards` | Danh sách moodboard | Required |
+| `POST` | `/users/me/moodboards` | Tạo moodboard | Required |
+
+### 4.7 Admin API
+
+Tất cả endpoints đều yêu cầu `role = admin`. Auth: JWT Bearer token.
+
+**Stats**
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `GET` | `/admin/stats` | Thống kê tổng quan (user, seller, product, revenue) |
+
+**Sellers**
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `GET` | `/admin/sellers` | Danh sách gian hàng, lọc theo `?status=` |
+| `PUT` | `/admin/sellers/:id/status` | Duyệt / từ chối / tạm khóa gian hàng |
+
+**Categories**
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `GET` | `/admin/categories` | Danh sách tất cả danh mục (dùng cho form tạo sản phẩm) |
+
+**Products**
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `GET` | `/admin/products` | Danh sách sản phẩm, phân trang, lọc `?status=` |
+| `POST` | `/admin/products` | **Tạo sản phẩm mới** (name, sellerId, categoryId, price, …) |
+| `PUT` | `/admin/products/:id` | Cập nhật thông tin sản phẩm (name, price, salePrice, description) |
+| `PUT` | `/admin/products/:id/status` | Đổi trạng thái active / inactive / draft |
+| `GET` | `/admin/products/:id/images` | Danh sách ảnh của sản phẩm |
+| `POST` | `/admin/products/:id/images` | Thêm ảnh vào sản phẩm |
+| `DELETE` | `/admin/products/:id/images/:imageId` | Xóa ảnh |
+| `PUT` | `/admin/products/:id/images/:imageId/primary` | Đặt ảnh làm ảnh chính |
+
+**Coupons**
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `GET` | `/admin/coupons` | Danh sách mã giảm giá |
+| `POST` | `/admin/coupons` | Tạo mã giảm giá mới |
+| `PUT` | `/admin/coupons/:id/toggle` | Bật / tắt coupon |
+
+### 4.8 File Upload API
+
+| Method | Endpoint | Mô tả | Auth |
+|---|---|---|---|
+| `POST` | `/upload/image` | Upload ảnh sản phẩm, trả về URL public | Required |
+
+**Triển khai hiện tại (local Multer):**
+
+```
+1. Frontend gửi FormData với field "file" (Content-Type do browser tự set — không set thủ công)
+2. Backend (Multer) nhận file, lưu vào client/public/uploads/{uuid}.{ext}
+3. Express serve static tại /uploads/* → URL dạng /uploads/abc123.jpg
+4. Response: { success: true, data: { url: "/uploads/abc123.jpg" } }
+```
+
+**Validation:**
+- Chỉ cho phép: `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`
+- Tối đa 8 MB/file
+- Filename được đổi thành UUID để tránh trùng và path traversal
+
+> **Lưu ý:** File lưu local phù hợp cho development. Khi deploy production, thay Multer `diskStorage` bằng S3 multipart upload hoặc dùng Presigned URL flow để backend không làm proxy cho file lớn.
+
+### 4.9 Response Format chuẩn
+
+```json
+// Success
+{
+  "success": true,
+  "data": { ... },
+  "meta": { "page": 1, "limit": 20, "total": 150 }
+}
+
+// Error
+{
+  "success": false,
+  "error": {
+    "code": "PRODUCT_NOT_FOUND",
+    "message": "Sản phẩm không tồn tại"
+  }
+}
+```
+
+---
+
+## 5. Database Schema
+
+### Table: `users`
+
+| Column | Type | Constraint | Mô tả |
+|---|---|---|---|
+| `id` | UUID | PRIMARY KEY | Định danh duy nhất |
+| `email` | VARCHAR(255) | UNIQUE NOT NULL | Email đăng nhập |
+| `password_hash` | VARCHAR(255) | — | NULL nếu dùng OAuth |
+| `google_id` | VARCHAR(100) | UNIQUE | Google OAuth ID |
+| `full_name` | VARCHAR(100) | NOT NULL | Họ tên |
+| `avatar_url` | TEXT | — | Ảnh đại diện |
+| `phone` | VARCHAR(20) | — | Số điện thoại |
+| `role` | ENUM | DEFAULT 'customer' | customer / seller / admin |
+| `created_at` | TIMESTAMP | DEFAULT NOW() | — |
+
+### Table: `refresh_tokens`
+
+Lưu refresh tokens để hỗ trợ rotation — mỗi lần dùng, token cũ bị revoke, token mới được cấp.
+
+| Column | Type | Constraint | Mô tả |
+|---|---|---|---|
+| `id` | UUID | PRIMARY KEY | — |
+| `user_id` | UUID | FK users.id NOT NULL | Chủ token |
+| `token_hash` | VARCHAR(64) | UNIQUE NOT NULL | SHA-256 của token (không lưu raw) |
+| `expires_at` | TIMESTAMP | NOT NULL | Thời điểm hết hạn (7 ngày) |
+| `revoked_at` | TIMESTAMP | — | NULL = còn hiệu lực |
+| `created_at` | TIMESTAMP | DEFAULT NOW() | — |
+
+> Khi logout hoặc detect reuse: set `revoked_at = NOW()` thay vì xóa (để audit). Dọn dẹp theo batch job định kỳ với `WHERE expires_at < NOW() - INTERVAL '30 days'`.
+
+### Table: `sellers`
+
+| Column | Type | Constraint | Mô tả |
+|---|---|---|---|
+| `id` | UUID | PRIMARY KEY | — |
+| `user_id` | UUID | FK users.id UNIQUE | Tài khoản gốc |
+| `shop_name` | VARCHAR(100) | NOT NULL | Tên gian hàng |
+| `slug` | VARCHAR(100) | UNIQUE NOT NULL | URL slug (vd: noi-that-xanh) |
+| `logo_url` | TEXT | — | Logo gian hàng |
+| `banner_url` | TEXT | — | Banner trang gian hàng |
+| `description` | TEXT | — | Mô tả gian hàng |
+| `status` | ENUM | DEFAULT 'pending' | pending / active / suspended |
+| `rating` | DECIMAL(2,1) | DEFAULT 0 | Điểm đánh giá trung bình |
+| `created_at` | TIMESTAMP | DEFAULT NOW() | — |
+
+### Table: `categories`
+
+| Column | Type | Mô tả |
+|---|---|---|
+| `id` | UUID | PRIMARY KEY |
+| `name` | VARCHAR(100) | Tên danh mục (Sofa, Bàn, Ghế...) |
+| `room_type` | VARCHAR(50) | living / bedroom / kitchen / office / all |
+| `slug` | VARCHAR(100) | URL-friendly name |
+| `parent_id` | UUID | FK categories.id (danh mục cha) |
+
+### Table: `products`
+
+| Column | Type | Constraint | Mô tả |
+|---|---|---|---|
+| `id` | UUID | PRIMARY KEY | — |
+| `seller_id` | UUID | FK sellers.id | Gian hàng sở hữu |
+| `category_id` | UUID | FK categories.id | Danh mục |
+| `name` | VARCHAR(255) | NOT NULL | Tên sản phẩm |
+| `slug` | VARCHAR(255) | UNIQUE NOT NULL | URL-friendly |
+| `description` | TEXT | — | Mô tả chi tiết |
+| `price` | DECIMAL(12,0) | NOT NULL | Giá (VNĐ) |
+| `sale_price` | DECIMAL(12,0) | — | Giá khuyến mãi (NULL nếu không KM) |
+| `style` | VARCHAR(50) | — | Scandinavian / Industrial / Japandi... |
+| `material` | VARCHAR(100) | — | Gỗ sồi, Inox, Vải...  |
+| `width_cm` | INT | — | Chiều rộng (cm) |
+| `depth_cm` | INT | — | Chiều sâu (cm) |
+| `height_cm` | INT | — | Chiều cao (cm) |
+| `model_3d_url` | TEXT | — | URL file GLB/GLTF trên S3 |
+| `stock` | INT | DEFAULT 0 | Tồn kho |
+| `status` | ENUM | DEFAULT 'draft' | draft / active / inactive |
+| `rating_avg` | DECIMAL(2,1) | DEFAULT 0 | Điểm trung bình |
+| `review_count` | INT | DEFAULT 0 | Số lượt đánh giá |
+| `sold_count` | INT | DEFAULT 0 | Số đã bán |
+| `created_at` | TIMESTAMP | DEFAULT NOW() | — |
+
+> Full-text search dùng SQLite FTS5 virtual table — tạo riêng qua raw migration:
+> ```sql
+> CREATE VIRTUAL TABLE products_fts USING fts5(name, description, content='products', content_rowid='rowid');
+> CREATE TRIGGER products_ai AFTER INSERT ON products BEGIN
+>   INSERT INTO products_fts(rowid, name, description) VALUES (new.rowid, new.name, new.description);
+> END;
+> ```
+
+### Table: `product_images`
+
+| Column | Type | Mô tả |
+|---|---|---|
+| `id` | UUID | PRIMARY KEY |
+| `product_id` | UUID | FK products.id |
+| `url` | TEXT | URL ảnh trên S3/Cloudinary |
+| `is_primary` | BOOLEAN | Ảnh đại diện chính |
+| `sort_order` | INT | Thứ tự hiển thị |
+
+### Table: `product_variants`
+
+| Column | Type | Mô tả |
+|---|---|---|
+| `id` | UUID | PRIMARY KEY |
+| `product_id` | UUID | FK products.id |
+| `color_name` | VARCHAR(50) | Tên màu (Trắng, Nâu gỗ...) |
+| `color_hex` | VARCHAR(7) | Mã màu hex (#FFFFFF) |
+| `material_map_url` | TEXT | URL texture map cho model 3D |
+| `price_delta` | DECIMAL(12,0) | Chênh lệch giá so với giá gốc |
+| `stock` | INT | Tồn kho riêng của variant |
+
+### Table: `orders`
+
+| Column | Type | Constraint | Mô tả |
+|---|---|---|---|
+| `id` | UUID | PRIMARY KEY | — |
+| `user_id` | UUID | FK users.id | Người đặt hàng |
+| `total_amount` | DECIMAL(12,0) | NOT NULL | Tổng tiền sau giảm giá |
+| `shipping_amount` | DECIMAL(12,0) | — | Phí vận chuyển |
+| `discount_amount` | DECIMAL(12,0) | DEFAULT 0 | Số tiền đã giảm |
+| `coupon_code` | VARCHAR(50) | — | Mã coupon áp dụng |
+| `status` | ENUM | DEFAULT 'pending' | pending / confirmed / processing / shipped / delivered / cancelled |
+| `payment_method` | VARCHAR(50) | — | vnpay / momo / cod / bank_transfer |
+| `payment_status` | ENUM | DEFAULT 'unpaid' | unpaid / paid / refunded |
+| `shipping_address` | JSONB | NOT NULL | { name, phone, address, city, district } |
+| `tracking_code` | VARCHAR(100) | — | Mã vận đơn |
+| `note` | TEXT | — | Ghi chú đơn hàng |
+| `created_at` | TIMESTAMP | DEFAULT NOW() | — |
+
+### Table: `order_items`
+
+| Column | Type | Mô tả |
+|---|---|---|
+| `id` | UUID | PRIMARY KEY |
+| `order_id` | UUID | FK orders.id |
+| `product_id` | UUID | FK products.id |
+| `variant_id` | UUID | FK product_variants.id (nullable) |
+| `seller_id` | UUID | FK sellers.id |
+| `quantity` | INT | Số lượng |
+| `unit_price` | DECIMAL(12,0) | Giá tại thời điểm mua |
+| `subtotal` | DECIMAL(12,0) | quantity × unit_price |
+
+### Table: `reviews`
+
+| Column | Type | Constraint | Mô tả |
+|---|---|---|---|
+| `id` | UUID | PRIMARY KEY | — |
+| `product_id` | UUID | FK products.id | Sản phẩm được đánh giá |
+| `user_id` | UUID | FK users.id | Người đánh giá |
+| `order_item_id` | UUID | FK order_items.id UNIQUE | Đảm bảo chỉ người mua mới review |
+| `rating` | SMALLINT | CHECK 1–5 | Số sao |
+| `content` | TEXT | — | Nội dung nhận xét |
+| `seller_reply` | TEXT | — | Phản hồi của thương nhân |
+| `helpful_count` | INT | DEFAULT 0 | Lượt "hữu ích" |
+| `created_at` | TIMESTAMP | DEFAULT NOW() | — |
+
+### Table: `review_images`
+
+| Column | Type | Mô tả |
+|---|---|---|
+| `id` | UUID | PRIMARY KEY |
+| `review_id` | UUID | FK reviews.id |
+| `url` | TEXT | Ảnh thực tế người dùng up |
+
+### Table: `addresses`
+
+Lưu địa chỉ giao hàng có thể tái sử dụng của người dùng (FR-10 "địa chỉ mặc định").
+
+| Column | Type | Constraint | Mô tả |
+|---|---|---|---|
+| `id` | UUID | PRIMARY KEY | — |
+| `user_id` | UUID | FK users.id NOT NULL | Chủ địa chỉ |
+| `full_name` | VARCHAR(100) | NOT NULL | Tên người nhận |
+| `phone` | VARCHAR(20) | NOT NULL | Số điện thoại |
+| `address_line` | TEXT | NOT NULL | Số nhà, tên đường |
+| `ward` | VARCHAR(100) | — | Phường/xã |
+| `district` | VARCHAR(100) | NOT NULL | Quận/huyện |
+| `city` | VARCHAR(100) | NOT NULL | Tỉnh/thành phố |
+| `is_default` | BOOLEAN | DEFAULT false | Địa chỉ mặc định |
+| `created_at` | TIMESTAMP | DEFAULT NOW() | — |
+
+> `orders.shipping_address` (JSONB) vẫn giữ snapshot địa chỉ tại thời điểm đặt hàng để tránh thay đổi hồi tố.
+
+### Table: `wishlists`
+
+| Column | Type | Mô tả |
+|---|---|---|
+| `user_id` | UUID | FK users.id |
+| `product_id` | UUID | FK products.id |
+| `created_at` | TIMESTAMP | — |
+| PRIMARY KEY | (user_id, product_id) | — |
+
+### Table: `room_designs`
+
+| Column | Type | Constraint | Mô tả |
+|---|---|---|---|
+| `id` | UUID | PRIMARY KEY | — |
+| `user_id` | UUID | FK users.id | Chủ thiết kế |
+| `name` | VARCHAR(100) | NOT NULL | Tên thiết kế |
+| `room_type` | VARCHAR(50) | — | living / bedroom / kitchen / office |
+| `walls_json` | JSONB | — | Mảng Wall objects |
+| `furniture_json` | JSONB | — | Mảng FurnitureItem với product_id |
+| `thumbnail_url` | TEXT | — | Ảnh chụp màn hình thiết kế |
+| `is_public` | BOOLEAN | DEFAULT false | Hiển thị cộng đồng |
+| `share_token` | VARCHAR(32) | UNIQUE | Token chia sẻ link |
+| `like_count` | INT | DEFAULT 0 | Lượt thích từ cộng đồng |
+| `total_price` | DECIMAL(12,0) | — | Tổng giá trị đồ trong phòng |
+| `created_at` | TIMESTAMP | DEFAULT NOW() | — |
+| `updated_at` | TIMESTAMP | AUTO UPDATE | — |
+
+### Table: `design_likes`
+
+| Column | Type | Mô tả |
+|---|---|---|
+| `user_id` | UUID | FK users.id |
+| `design_id` | UUID | FK room_designs.id |
+| `created_at` | TIMESTAMP | — |
+| PRIMARY KEY | (user_id, design_id) | Mỗi user chỉ like 1 lần |
+
+### Table: `moodboards`
+
+| Column | Type | Mô tả |
+|---|---|---|
+| `id` | UUID | PRIMARY KEY |
+| `user_id` | UUID | FK users.id |
+| `name` | VARCHAR(100) | Tên bảng |
+| `description` | TEXT | — |
+| `is_public` | BOOLEAN | DEFAULT false |
+| `created_at` | TIMESTAMP | — |
+
+### Table: `moodboard_items`
+
+| Column | Type | Mô tả |
+|---|---|---|
+| `moodboard_id` | UUID | FK moodboards.id |
+| `product_id` | UUID | FK products.id |
+| `note` | TEXT | Ghi chú cá nhân |
+| `sort_order` | INT | — |
+
+### Table: `coupons`
+
+| Column | Type | Mô tả |
+|---|---|---|
+| `id` | UUID | PRIMARY KEY |
+| `code` | VARCHAR(50) | UNIQUE — Mã giảm giá |
+| `type` | ENUM | percentage / fixed |
+| `value` | DECIMAL(10,2) | % hoặc VNĐ |
+| `min_order_amount` | DECIMAL(12,0) | Đơn tối thiểu |
+| `max_uses` | INT | Giới hạn lượt dùng |
+| `used_count` | INT | DEFAULT 0 |
+| `expires_at` | TIMESTAMP | Hết hạn |
+| `is_active` | BOOLEAN | DEFAULT true |
+
+### Table: `coupon_users`
+
+Track lượt dùng coupon theo từng user — để giới hạn mỗi user chỉ dùng 1 lần (hoặc N lần).
+
+| Column | Type | Mô tả |
+|---|---|---|
+| `coupon_id` | UUID | FK coupons.id |
+| `user_id` | UUID | FK users.id |
+| `order_id` | UUID | FK orders.id — đơn hàng đã áp dụng |
+| `used_at` | TIMESTAMP | DEFAULT NOW() |
+| PRIMARY KEY | (coupon_id, user_id) | Mỗi user dùng mỗi coupon tối đa 1 lần |
+
+> Khi áp dụng coupon: kiểm tra `coupon_users` + `coupons.used_count < coupons.max_uses` trong transaction để tránh race condition.
+
+---
+
+## 6. Implementation Workflow
+
+### 6.1 Development Workflow
+
+Dự án được chia thành các sprint nhỏ, mỗi sprint tập trung hoàn thiện 1 tính năng cốt lõi trước khi chuyển sang tính năng tiếp theo.
+
+> **Nguyên tắc:** Build → Verify → Integrate. Mỗi module phải chạy độc lập trước khi tích hợp vào hệ thống chung.
+
+### 6.2 Cấu trúc thư mục dự án
+
+Monorepo với 2 workspace: `client` (React + TypeScript) và `server` (Node.js + Express + Prisma).
+
+```
+vr/                                       # Monorepo root
+├── package.json                          # workspaces: ["client", "server"]
+├── .env / .env.example                   # Biến môi trường (JWT secret, DB URL, S3, OAuth...)
+├── index.html                            # Root HTML (legacy)
+│
+├── client/                               # React 19 + TypeScript + Vite
+│   ├── index.html
+│   ├── vite.config.ts                    # Dev server proxy → backend :3001
+│   ├── tsconfig.json / tsconfig.app.json
+│   ├── tailwind.config.js
+│   ├── postcss.config.js
+│   ├── eslint.config.js
+│   └── src/
+│       ├── main.tsx                      # React entry point
+│       ├── App.tsx                       # Router + 14 routes
+│       ├── index.css                     # Tailwind directives + global styles
+│       ├── pages/
+│       │   ├── HomePage.tsx              # Trang chủ — fetch API: "Nổi bật" (rating desc) + "Bán chạy" (sold desc)
+│       │   ├── ShopPage.tsx              # Catalog sản phẩm, lọc, tìm kiếm
+│       │   ├── ProductDetailPage.tsx     # Chi tiết sản phẩm + viewer 3D
+│       │   ├── CartPage.tsx              # Giỏ hàng
+│       │   ├── CheckoutPage.tsx          # Thanh toán, chọn địa chỉ
+│       │   ├── OrdersPage.tsx            # Lịch sử đơn hàng
+│       │   ├── PaymentReturnPage.tsx     # Callback sau thanh toán VNPay/MoMo
+│       │   ├── RoomDesignerPage.tsx      # Room designer 2D/3D
+│       │   ├── SharedDesignPage.tsx      # Xem thiết kế qua link chia sẻ
+│       │   ├── LoginPage.tsx             # Đăng nhập
+│       │   ├── RegisterPage.tsx          # Đăng ký tài khoản
+│       │   ├── SellerDashboardPage.tsx   # Dashboard thương nhân
+│       │   ├── SellerStorePage.tsx       # Trang gian hàng public
+│       │   ├── AdminDashboard.tsx        # Quản trị hệ thống
+│       │   ├── ShowroomPage.tsx          # Gallery phòng mẫu, bộ lọc loại/phong cách
+│       │   └── ShowroomViewPage.tsx      # Fullscreen FPS viewer + popup sản phẩm
+│       ├── components/
+│       │   ├── 3d/
+│       │   │   └── ProductViewer3D.tsx   # React Three Fiber — viewer sản phẩm 3D
+│       │   ├── room/
+│       │   │   ├── FloorPlanCanvas.tsx   # Canvas 2D vẽ sơ đồ phòng (HTML5 Canvas)
+│       │   │   ├── RoomScene3D.tsx       # Phòng 3D đầy đủ (R3F)
+│       │   │   ├── FurnitureCatalogPanel.tsx  # Panel chọn đồ nội thất
+│       │   │   ├── ShowroomScene.tsx     # Canvas R3F — load GLB phòng, click detection
+│       │   │   └── FPSController.tsx     # PointerLock + WASD + room boundary collision
+│       │   ├── layout/
+│       │   │   └── Navbar.tsx            # Thanh điều hướng toàn app
+│       │   ├── common/
+│       │   │   └── ProtectedRoute.tsx    # HOC bảo vệ route cần đăng nhập
+│       │   └── ui/
+│       │       └── ProductCard.tsx       # Card hiển thị sản phẩm
+│       ├── store/                        # Zustand stores (persist)
+│       │   ├── authStore.ts              # User auth state
+│       │   ├── cartStore.ts              # Giỏ hàng
+│       │   └── roomStore.ts              # Trạng thái room designer
+│       ├── api/                          # Axios instances + API functions
+│       │   ├── client.ts                 # Axios config + JWT refresh interceptor
+│       │   ├── auth.ts
+│       │   ├── products.ts
+│       │   ├── orders.ts
+│       │   ├── rooms.ts
+│       │   ├── sellers.ts
+│       │   ├── users.ts
+│       │   ├── admin.ts
+│       │   └── coupons.ts
+│       ├── types/
+│       │   └── index.ts                  # Tất cả TypeScript interfaces (Product, Order, Room, User...)
+│       ├── utils/
+│       │   └── format.ts                 # Hàm tiện ích (format tiền, ngày...)
+│       ├── data/
+│       │   ├── mockProducts.ts           # Dữ liệu mẫu sản phẩm (dev)
+│       │   └── showrooms.ts              # 14 phòng mẫu tĩnh (GLB + metadata)
+│       ├── assets/                       # Ảnh, SVG tĩnh
+│       └── public/
+│           └── rooms/                    # GLB phòng mẫu (living_scandinavian.glb, ...)
+│
+├── server/                               # Node.js + Express + TypeScript
+│   ├── tsconfig.json
+│   ├── prisma/
+│   │   ├── schema.prisma                 # Database schema
+│   │   └── dev.db                        # SQLite database file
+│   └── src/
+│       ├── index.ts                      # Express app entry, Socket.io setup, mount routes
+│       ├── auth/
+│       │   ├── auth.router.ts
+│       │   └── auth.service.ts           # JWT, bcrypt, Google OAuth
+│       ├── products/
+│       │   ├── products.router.ts
+│       │   └── products.service.ts
+│       ├── orders/
+│       │   ├── orders.router.ts
+│       │   └── orders.service.ts         # Tạo đơn, tích hợp VNPay/MoMo
+│       ├── rooms/
+│       │   └── rooms.router.ts           # Lưu/tải/chia sẻ thiết kế phòng
+│       ├── sellers/
+│       │   ├── sellers.router.ts
+│       │   └── sellers.service.ts
+│       ├── users/
+│       │   └── users.router.ts           # Profile, wishlist, địa chỉ
+│       ├── admin/
+│       │   ├── admin.router.ts
+│       │   └── admin.service.ts
+│       ├── coupons/
+│       │   └── coupons.router.ts         # Validate & áp dụng mã giảm giá
+│       ├── upload/
+│       │   └── upload.router.ts          # POST /upload/image — Multer, lưu local /uploads/
+│       ├── middleware/
+│       │   └── jwt.middleware.ts         # Xác thực JWT cho protected routes
+│       ├── lib/
+│       │   └── prisma.ts                 # Prisma client singleton
+│       └── types/
+│           └── index.ts                  # Shared TypeScript interfaces
+│
+└── js/                                   # Legacy vanilla JS (prototype ban đầu)
+    ├── main.js, catalog.js, ui.js
+    ├── furniture-2d.js, furniture-3d.js
+    ├── room-builder.js, room-draw.js, scene.js
+```
+
+### 6.3 Rủi ro & Giải pháp
+
+| Rủi ro | Mức độ | Giải pháp |
+|---|---|---|
+| Three.js CDN không load được | Trung bình | Bundle local, có fallback thông báo lỗi rõ ràng |
+| Thuật toán vẽ phòng phức tạp | Cao | Bắt đầu với phòng hình chữ nhật đơn giản, mở rộng dần |
+| 2D→3D không chính xác | Trung bình | Kiểm tra với phòng mẫu chuẩn trước khi test user |
+| Hiệu năng 3D kém trên máy yếu | Thấp | Giảm polygon count, dùng BoxGeometry đơn giản |
+
+---
+
+### 6.4 Testing Strategy
+
+| Loại test | Tool | Phạm vi | Chạy khi |
+|---|---|---|---|
+| Unit test | Vitest (frontend), Jest (backend) | Pure functions: `snapToGrid`, `buildWall`, `verifyVNPaySignature`, recommendation rules | Mỗi commit |
+| Integration test | Supertest + SQLite in-memory (`:memory:`) | API endpoints: auth flow, order creation, coupon validation | Mỗi PR |
+| Component test | React Testing Library | ProductCard, Cart, FilterPanel | Mỗi PR |
+| E2E test | Playwright | Happy paths: đăng nhập → thêm giỏ hàng → checkout, seller upload sản phẩm | Trước release |
+
+**Quy tắc:**
+- **Không mock database** trong integration test — dùng SQLite in-memory với `DATABASE_URL="file::memory:?cache=shared"` + `prisma db push --force-reset` trước mỗi suite
+- Payment callback test dùng VNPay/MoMo sandbox, không mock HMAC verification
+- 3D rendering test bằng snapshot (`@react-three/test-renderer`) cho `ProductViewer3D`
+
+---
+
+## 7. Lộ trình thực hiện
+
+| Phase | Sprint | Nội dung | Thời gian | Deliverable |
+|---|---|---|---|---|
+| **1 — Foundation** | Sprint 1 | Setup monorepo, React + TypeScript, Tailwind, routing cơ bản | 3 ngày | Project skeleton |
+| **1 — Foundation** | Sprint 2 | Backend: Express + Prisma + SQLite, auth JWT + Google OAuth | 4 ngày | Auth API hoạt động |
+| **1 — Foundation** | Sprint 3 | Trang đăng ký / đăng nhập frontend, Zustand auth store | 3 ngày | Auth flow đầy đủ |
+| **2 — Shop Core** | Sprint 4 | Catalog API, trang Shop với lọc/tìm kiếm, ProductCard | 5 ngày | Shop hiển thị sản phẩm |
+| **2 — Shop Core** | Sprint 5 | Trang chi tiết sản phẩm, gallery ảnh, thông số | 3 ngày | Product detail page |
+| **2 — Shop Core** | Sprint 6 | Giỏ hàng (Zustand), trang Cart, tính tổng tiền, coupon | 4 ngày | Cart hoạt động |
+| **3 — Seller** | Sprint 7 | Seller registration flow, trang gian hàng, upload sản phẩm | 5 ngày | Seller can list products |
+| **3 — Seller** | Sprint 8 | Admin dashboard: duyệt gian hàng, quản lý sản phẩm | 3 ngày | Admin flow hoàn chỉnh |
+| **4 — 3D Viewer** | Sprint 9 | Three.js / React Three Fiber setup, GLTF loader, Product Viewer 3D, tích hợp `three-bvh-csg` | **7 ngày** *(+2 buffer cho 3D setup)* | 3D viewer trên product page |
+| **4 — 3D Viewer** | Sprint 10 | Tùy chỉnh màu/chất liệu trên model 3D (variant switching), kiểm tra hiệu năng | **4 ngày** *(+1 buffer)* | Material switching |
+| **5 — Room Designer** | Sprint 11 | Canvas 2D vẽ phòng, snap-to-grid, floor plan | **7 ngày** *(+2 buffer — phức tạp nhất)* | 2D room drawing |
+| **5 — Room Designer** | Sprint 12 | Chuyển 2D → 3D scene, drag & drop đồ vào phòng 3D, đồng bộ 2D↔3D | **7 ngày** *(+2 buffer)* | Full room designer |
+| **5 — Room Designer** | Sprint 13 | Lưu thiết kế, chia sẻ link, tính ngân sách realtime | 3 ngày | Save & share design |
+| **6 — Orders** | Sprint 14 | Checkout flow, tích hợp VNPay/MoMo, xác nhận email | 5 ngày | Thanh toán hoạt động |
+| **6 — Orders** | Sprint 15 | Quản lý đơn hàng, tracking, đổi/trả hàng | 3 ngày | Order management |
+| **7 — Social** | Sprint 16 | Review sản phẩm (verified buyer), rating, reply | 3 ngày | Review system |
+| **7 — Social** | Sprint 17 | Thư viện cộng đồng, like thiết kế, moodboard | 4 ngày | Community features |
+| **7 — Social** | Sprint 18 | Gợi ý "Hoàn thiện không gian", "Thường mua cùng" (FR-14) | 3 ngày | Recommendations |
+| **8 — Polish** | Sprint 19 | Wishlist, profile, lịch sử mua hàng | 3 ngày | User profile đầy đủ |
+| **8 — Polish** | Sprint 20 | Performance optimization, SEO, responsive, deploy | 4 ngày | Production ready |
+
+**Tổng thời gian ước tính: ~90 ngày** *(+8 ngày buffer cho giai đoạn 3D — Sprint 9-12)*
+
+> **Backlog (Phase 2 — sau launch):** FR-16 So sánh sản phẩm với 3D song song. Tính năng này yêu cầu render đồng thời 2 scene Three.js và cần tối ưu bộ nhớ GPU riêng — không đưa vào Sprint MVP.
+
+### Milestones chính
+
+| Milestone | Mô tả | Tiêu chí hoàn thành |
+|---|---|---|
+| **M1: Auth + Shop** | E-commerce cơ bản hoạt động | Đăng nhập, xem sản phẩm, thêm giỏ hàng |
+| **M2: Marketplace** | Gian hàng thương nhân | Seller upload sản phẩm, admin duyệt |
+| **M3: 3D Product** | Viewer 3D trên trang sản phẩm | Xoay model, đổi màu trực tiếp |
+| **M4: Room Designer** | Thiết kế phòng 3D đầy đủ | Vẽ phòng → 3D → đặt đồ → lưu |
+| **M5: Checkout** | Thanh toán và đơn hàng | Đặt hàng → thanh toán → theo dõi |
+| **M6: Community** | Tính năng cộng đồng | Review, chia sẻ thiết kế, gợi ý |
+| **M7: Launch Ready** | Hoàn thiện và deploy | Toàn bộ tính năng chạy trên production |
+
+---
+
+## 8. Appendix
+
+### 8.1 Tài liệu tham khảo
+
+- Three.js Documentation — https://threejs.org/docs/
+- React Three Fiber — https://docs.pmnd.rs/react-three-fiber
+- HTML Canvas API — https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API
+- Planner 5D — https://planner5d.com (tham khảo UX Room Designer)
+- IKEA Place App — AR furniture placement reference
+- Shopee / Tiki — tham khảo UX marketplace Việt Nam
+- VNPay Developer — tích hợp thanh toán
+- Prisma ORM — https://www.prisma.io/docs
+- WebGL Fundamentals — https://webglfundamentals.org
+
+### 8.2 Bảng thuật ngữ
+
+| Thuật ngữ | Giải thích |
+|---|---|
+| Floor Plan | Sơ đồ mặt bằng 2D nhìn từ trên xuống |
+| Three.js | Thư viện JavaScript để render đồ họa 3D trên WebGL |
+| Geometry | Hình học 3D (tập hợp vertex, edge, face) |
+| Mesh | Object 3D = Geometry + Material |
+| Scene | Không gian 3D chứa tất cả objects, lights, camera |
+| Snap-to-Grid | Tự động căn chỉnh vào lưới ô vuông để vẽ chính xác |
+| CSG | Constructive Solid Geometry — phép toán boolean trên 3D objects |
+| SPA | Single Page Application — ứng dụng web chạy trên 1 trang HTML |
+| CDN | Content Delivery Network — mạng phân phối nội dung tĩnh |
+
+---
+
+*Furniture Marketplace & Virtual Showroom · v2.0.0*

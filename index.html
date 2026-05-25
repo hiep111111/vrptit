@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Virtual Furniture Showroom</title>
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/sidebar.css">
+  <link rel="stylesheet" href="styles/canvas.css">
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside id="sidebar">
+  <div id="app-title">
+    <span class="title-icon">🏠</span>
+    <span>VR Showroom</span>
+  </div>
+
+  <div id="room-tabs">
+    <button class="room-tab active" data-room="living">🛋️ Phòng khách</button>
+    <button class="room-tab" data-room="bedroom">🛏️ Phòng ngủ</button>
+    <button class="room-tab" data-room="kitchen">🍳 Nhà bếp</button>
+    <button class="room-tab" data-room="office">💼 Làm việc</button>
+  </div>
+
+  <div id="catalog-header">Nội thất</div>
+  <div id="furniture-catalog"></div>
+
+  <div id="sidebar-footer">
+    <div id="status-bar">
+      <span id="area-display">Diện tích: —</span>
+      <span id="wall-count-display"></span>
+    </div>
+    <div id="wall-height-control">
+      <label>Cao tường:
+        <input type="number" id="wall-height-input" value="2.7" min="2.0" max="5.0" step="0.1"> m
+      </label>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN AREA -->
+<main id="main-area">
+
+  <!-- TOOLBAR -->
+  <div id="toolbar">
+    <div class="tool-group">
+      <button class="tool-btn active" id="tool-draw" data-tool="draw" title="Vẽ tường (W)">
+        ✏️ Vẽ tường
+      </button>
+      <button class="tool-btn" id="tool-select" data-tool="select" title="Chọn / Di chuyển (S)">
+        🖱️ Chọn
+      </button>
+      <button class="tool-btn" id="tool-delete" data-tool="delete" title="Xóa (D)">
+        🗑️ Xóa
+      </button>
+    </div>
+    <div class="tool-group">
+      <button class="tool-btn" id="tool-door" data-tool="door" title="Thêm cửa ra vào">
+        🚪 Cửa
+      </button>
+      <button class="tool-btn" id="tool-window" data-tool="window" title="Thêm cửa sổ">
+        🪟 Cửa sổ
+      </button>
+    </div>
+    <div class="tool-group">
+      <button class="action-btn" id="btn-clear-furniture" title="Xóa tất cả nội thất">
+        🧹 Xóa đồ
+      </button>
+      <button class="action-btn danger" id="btn-clear-all" title="Xóa toàn bộ">
+        ⚠️ Xóa tất cả
+      </button>
+    </div>
+    <div class="tool-group toggle-group">
+      <button class="toggle-btn" id="btn-toggle-view">
+        🎲 Tạo 3D
+      </button>
+    </div>
+  </div>
+
+  <!-- CANVAS CONTAINER -->
+  <div id="canvas-container">
+    <!-- 2D Floor Plan -->
+    <div id="view-2d">
+      <canvas id="canvas-2d"></canvas>
+    </div>
+
+    <!-- 3D Viewport -->
+    <div id="view-3d" style="display:none;">
+      <div id="viewport-3d"></div>
+      <div id="hint-3d">🖱️ Kéo để xoay · Scroll để zoom · Click đồ để chọn</div>
+    </div>
+  </div>
+
+</main>
+
+<!-- SELECTED FURNITURE INFO -->
+<div id="selected-panel" style="display:none;">
+  <span id="selected-label">Chưa chọn</span>
+  <button id="btn-rotate-selected" title="Xoay 90° (R)">↻ Xoay</button>
+  <button id="btn-delete-selected" class="danger-sm" title="Xóa (Del)">✕ Xóa</button>
+</div>
+
+<!-- Scripts (order matters) -->
+<script src="js/catalog.js"></script>
+<script src="js/main.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/room-draw.js"></script>
+<script src="js/furniture-2d.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/room-builder.js"></script>
+<script src="js/furniture-3d.js"></script>
+
+</body>
+</html>
